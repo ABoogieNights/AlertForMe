@@ -24,7 +24,7 @@ EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
 # URL settings
 DRIVER_PATH = 'C:/Users/ariun/Desktop/chromedriver-win64/chromedriver-win64/chromedriver.exe'
-TOKYO_URL = "https://www.keishicho-gto.metro.tokyo.lg.jp/keishicho-u/reserve/offerList_detail?tempSeq=363&accessFrom=offerList"  
+TOKYO_URL = "https://www.keishicho-gto.metro.tokyo.lg.jp/keishicho-u/reserve/offerList_detail?tempSeq=445&accessFrom=offerList"  
 KANAGAWA_URL = "https://dshinsei.e-kanagawa.lg.jp/140007-u/reserve/offerList_detail?tempSeq=50909&accessFrom=offerList"
 check_interval = 50  # seconds
 TABLE_ID = "TBL"
@@ -79,7 +79,7 @@ def test_email():
         print("Error:", e)
 
 def run_scraper():
-    global driver, KANAGAWA_URL, check_interval
+    global driver, KANAGAWA_URL, TOKYO_URL, check_interval
 
     try:
         # change_date_button = date_parent_element.find_element(By.XPATH, '//input[@value="2週後>"]')
@@ -91,7 +91,7 @@ def run_scraper():
         # while True:
         # # get website
 
-        driver.get(KANAGAWA_URL)
+        driver.get(TOKYO_URL)
         og_url = driver.current_url
         driver.implicitly_wait(15)
     # click on button until latest date on table.
@@ -130,7 +130,7 @@ def run_scraper():
             # send available dates via email to me if any new.
             body = f"Latest URL: {og_url}"
             # logger.info(f"{body}")
-            send_email_with_attachment("Page update", body, screenshot_path)
+            # send_email_with_attachment("Page update", body, screenshot_path)
             save_last_dates(current_dates)
             delete_old_photos()
     finally:
