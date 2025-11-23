@@ -5,6 +5,8 @@ from email.mime.multipart import MIMEMultipart
 from dotenv import load_dotenv
 import os
 import json
+from bs4 import BeautifulSoup
+import re
 
 # Load environment variables from .env
 load_dotenv()
@@ -41,6 +43,63 @@ def load_storage(storage_file=STORAGE_FILE):
 def save_storage(data):
     with open(STORAGE_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+def get_station(given_id: int):
+    page_url = f"https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_{given_id}0.html"
+    res = requests.get(page_url)
+    res.encoding = res.apparent_encoding # "shift_jis"
+
+    if res.status_code != 200:
+        print("ERROR!")
+        return [], ""
+
+    soup = BeautifulSoup(res.text, "html.parser")
+    stations = []
+
+    bracket_pattern = r"「(.*?)」"
+
+    # Find the row with <th> containing "交通"
+    for row in soup.find_all("tr"):
+        th = row.find("th")
+        if th and "交通" in th.get_text():
+            for li in row.find_all("li"):
+                raw = li.get_text(strip=True)
+
+                # Extract station name and access details
+                match = re.match(r"(.+?駅)(.*)", raw)
+                # bracket_match = re.match(bracket_match,)s
+                if match:
+                    station_name = match.group(1).replace("駅", "")
+                    access = match.group(2).strip()
+                    bracket_match = re.search(r"「(.*?)」", raw)
+                    bracket_info = bracket_match.group(1) if bracket_match else ""
+                else:
+                    station_name = raw
+                    access = ""
+
+                stations.append({
+                    "station_long": station_name,
+                    "access": access,
+                    "station_map": bracket_info
+                })
+            break
+
+    # If stations found, build a Maps search URL for the first one
+    map_url = ""
+    if stations:
+        first = stations[0]
+
+        # Prefer bracket_info ("station_map"), fallback to station name
+        search_target = first["station_map"] if first["station_map"] else first["station_long"]
+
+        map_url = f"https://www.google.com/maps/search/{search_target}駅"
+    else:
+        # fallback in case no stations found
+        map_url = "https://www.google.com/maps/search/"
+
+
+
+    return stations, map_url
 
 def get_response(target_list: list):
     updates = []  # only new/changed info
@@ -79,6 +138,7 @@ def get_response(target_list: list):
                 designs = selected_data.get("design", [])
                 has_renovation = any(d.get("デザイン_HTML") == "renovation" for d in designs)
                 renovated = "YES_RENOVATED" if has_renovation else "NO_RENOVATED"
+            _, station_url = get_station(danchi_id)
 
             new_info = {
                 "renovated": renovated,
@@ -86,7 +146,8 @@ def get_response(target_list: list):
                 "danchi": selected_data.get("danchi", ""),
                 "madori": selected_data.get("type", ""),
                 "totalRent": f"{selected_data.get('rent', '0円')} + {selected_data.get('commonfee', '0円')}",
-                "link": "https://www.ur-net.go.jp/" + selected_data.get("roomDetailLink", "")
+                "link": "https://www.ur-net.go.jp/" + selected_data.get("roomDetailLink", ""),
+                " map: ": station_url
             }
 
             # Check if new_info is different from stored
