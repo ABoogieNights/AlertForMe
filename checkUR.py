@@ -16,7 +16,9 @@ TO_EMAIL2 = os.getenv("TO_EMAIL2")
 TARGET_EMAILS = [email for email in [TO_EMAIL1, TO_EMAIL2] if email]
 
 url = "https://chintai.r6.ur-net.go.jp/chintai/api/bukken/detail/detail_bukken_room/"
-list_of_target_rooms = [241, 265]
+kawasaki_rooms = [410, 401, 400, 405, 383, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
+tokyo_rooms = []
+list_of_target_rooms = kawasaki_rooms + tokyo_rooms
 
 headers = {
     "Accept": "application/json, text/javascript, */*; q=0.01",

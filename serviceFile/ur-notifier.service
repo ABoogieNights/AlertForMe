@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /path/to/your/script.py
+ExecStart=/home/youruser/.local/bin/uv run /path/to/your/script.py
 WorkingDirectory=/path/to/your/
 StandardOutput=append:/path/to/your/log/ur_house_update.log
 StandardError=append:/path/to/your/log/ur_house_update_error.log
