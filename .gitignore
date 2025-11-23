@@ -3,3 +3,4 @@
 __pycache*
 .env
 last_dates.txt
+storage.json

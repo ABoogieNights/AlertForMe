@@ -7,4 +7,5 @@ requires-python = ">=3.10"
 dependencies = [
     "dotenv>=0.9.9",
     "selenium>=4.33.0",
+    "webdriver-manager>=4.0.2",
 ]
