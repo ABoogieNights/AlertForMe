@@ -50,7 +50,7 @@ def get_station(given_id: int):
     res.encoding = res.apparent_encoding # "shift_jis"
 
     if res.status_code != 200:
-        print("ERROR!")
+        print("ERROR! Could not get response")
         return [], ""
 
     soup = BeautifulSoup(res.text, "html.parser")
@@ -104,8 +104,9 @@ def get_station(given_id: int):
 def get_response(target_list: list):
     updates = []  # only new/changed info
     storage = load_storage()
+    total_count = len(target_list)
 
-    for danchi_id in target_list:
+    for index, danchi_id in enumerate(target_list):
         payload = {
             "rent_low": "",
             "rent_high": "",
@@ -123,13 +124,13 @@ def get_response(target_list: list):
 
         response = requests.post(url, data=payload, headers=headers)
         if response.status_code != 200:
-            print(f"Danchi {danchi_id} - Request failed with status code:", response.status_code)
+            print(f"{index}/{total_count} Danchi {danchi_id} - Request failed with status code:", response.status_code)
             continue
 
         try:
             data = response.json()
             if not data:
-                print(f"Danchi {danchi_id} - No data returned")
+                print(f"{index}/{total_count} Danchi {danchi_id} - No vacancies.")
                 continue
 
             selected_data = data[0]
@@ -153,11 +154,12 @@ def get_response(target_list: list):
             # Check if new_info is different from stored
             prev_info = storage.get(str(danchi_id), {})
             if new_info != prev_info:
+                print(f"{index}/{total_count} Updated Danchi{danchi_id} with new info!")
                 updates.append(f"Danchi {danchi_id} update: {new_info}")
                 storage[str(danchi_id)] = new_info  # update storage
 
         except Exception as e:
-            print(f"Danchi {danchi_id} - Error parsing JSON:", e)
+            print(f"{index}/{total_count} Danchi {danchi_id} - Error parsing JSON:", e)
 
     # Save updated storage
     save_storage(storage)
