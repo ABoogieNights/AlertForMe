@@ -159,6 +159,8 @@ def get_response(target_list: list):
                 print(f"{index}/{total_count} Updated Danchi{danchi_id} with new info!")
                 updates.append(f"Danchi {danchi_id} update: {new_info}")
                 storage[str(danchi_id)] = new_info  # update storage
+            else:
+                print(f"{index}/{total_count} Danchi{danchi_id} NO new info! Not updated.")
 
         except Exception as e:
             print(f"{index}/{total_count} Danchi {danchi_id} - Error parsing JSON:", e)
