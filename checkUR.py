@@ -20,9 +20,9 @@ TO_EMAIL2 = os.getenv("TO_EMAIL2")
 TARGET_EMAILS = [email for email in [TO_EMAIL1, TO_EMAIL2] if email]
 
 url = "https://chintai.r6.ur-net.go.jp/chintai/api/bukken/detail/detail_bukken_room/"
-kawasaki_rooms = [410, 401, 400, 405, 383, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
-tokyo_rooms = []
-list_of_target_rooms = kawasaki_rooms + tokyo_rooms
+kanagawa_rooms = [410, 401, 400, 405, 383, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
+tokyo_rooms = [320, 327, 310, 251, 356, 241, 238, 166, 346, 282, 396, 254, 164, 270, 445, 501, '031', 490, 399, 206, 207, 383, 440, 329]
+#list_of_target_rooms = kanagawa_rooms + tokyo_rooms
 
 headers = {
     "Accept": "application/json, text/javascript, */*; q=0.01",
@@ -46,8 +46,10 @@ def save_storage(data):
     with open(STORAGE_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-def get_station(given_id: int):
-    page_url = f"https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_{given_id}0.html"
+def get_station(region_num: int, given_id: int):
+    region_name = "kanagawa" if region_num == 40 else "tokyo" 
+    
+    page_url = f"https://www.ur-net.go.jp/chintai/kanto/{region_name}/{region_num}_{given_id}0.html"
     res = requests.get(page_url)
     res.encoding = res.apparent_encoding # "shift_jis"
 
@@ -94,7 +96,7 @@ def get_station(given_id: int):
         # Prefer bracket_info ("station_map"), fallback to station name
         search_target = first["station_map"] if first["station_map"] else first["station_long"]
 
-        map_url = f"https://www.google.com/maps/search/{search_target}駅"
+        map_url = f"https://www.google.com/maps/search/{search_target}駅/"
     else:
         # fallback in case no stations found
         map_url = "https://www.google.com/maps/search/"
@@ -103,7 +105,7 @@ def get_station(given_id: int):
 
     return stations, map_url
 
-def get_response(target_list: list):
+def get_response(target_num: int, target_list: list):
     updates = []  # only new/changed info
     storage = load_storage()
     total_count = len(target_list)
@@ -114,7 +116,7 @@ def get_response(target_list: list):
             "rent_high": "",
             "floorspace_low": "",
             "floorspace_high": "",
-            "shisya": "40",
+            "shisya": str(target_num),
             "danchi": str(danchi_id),
             "shikibetu": "0",
             "newBukkenRoom": "",
@@ -141,7 +143,7 @@ def get_response(target_list: list):
                 designs = selected_data.get("design", [])
                 has_renovation = any(d.get("デザイン_HTML") == "renovation" for d in designs)
                 renovated = "YES_RENOVATED" if has_renovation else "NO_RENOVATED"
-            _, station_url = get_station(danchi_id)
+            _, station_url = get_station(target_num, danchi_id)
 
             new_info = {
                 "renovated": renovated,
@@ -191,7 +193,9 @@ def send_email(subject: str, body: str, recipients: list):
         print(f"Failed to send email: {e}")
 
 def main():
-    updates = get_response(list_of_target_rooms)
+    updates_kanagawa = get_response(40, kanagawa_rooms)
+    updates_tokyo = get_response(20, tokyo_rooms)
+    updates = updates_kanagawa + updates_tokyo
     if updates:
         send_email(
             subject="Automated: UR house updates",
