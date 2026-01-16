@@ -1,9 +1,8 @@
 #!/bin/env python3
-
 import requests
 import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText 
+from email.mime.multipart import MIMEMultipart 
 from dotenv import load_dotenv
 import os
 import json
@@ -20,8 +19,14 @@ TO_EMAIL2 = os.getenv("TO_EMAIL2")
 TARGET_EMAILS = [email for email in [TO_EMAIL1, TO_EMAIL2] if email]
 
 url = "https://chintai.r6.ur-net.go.jp/chintai/api/bukken/detail/detail_bukken_room/"
-kanagawa_rooms = [410, 401, 400, 405, 383, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
-tokyo_rooms = [320, 327, 310, 251, 356, 241, 238, 166, 346, 282, 396, 254, 164, 270, 445, 501, '031', 490, 399, 206, 207, 383, 440, 329]
+# TODO: need to fix problem of same number causing json file looping.
+#kanagawa_rooms = [410, 401, 400, 405, 383, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
+tadded_rooms = [597, 514, 627, 417, 630, 659, 621, 644, 593, 213, 367, 406, 540, 636, 599, 696, 135, 338, 552, 723, 252, 129, 242, 413, 549, 338, 632, 102, 427, 385, 496, 505, 197, 484, 433, 474, 509, 272]
+kadded_rooms = [262, 129, 130, 168, 204, 326, 227, 358, 376, 224, 225, 269, 307, 334, 264, 342, 260, 219, 248, 302, 266, 310, 241, 265, 419, 184, 368, 386, 251, 232]
+kanagawa_rooms = [340, 151, 177, 395, 360, 309, 319, 352, 379, 425, 133, 278, 274, 136, 388, "093", 137, 286, 422, 400, 175, 246, 205, 148, 410, 401, 400, 405, 307, 412, 420, 402, 406, 350, 419, 298, 387, 338]
+kanagawa_rooms += kadded_rooms
+tokyo_rooms = [517, 382, 569, 492, 402, 522, 559, 500, 544, 554, 548, 464, 563, 320, 381, 364, 534, 320, 327, 310, 251, 356, 241, 238, 166, 346, 282, 396, 254, 164, 270, 445, 501, '031', 402, 490, 492, 399, 206, 207, 383, 440, 329]
+tokyo_rooms += tadded_rooms
 #list_of_target_rooms = kanagawa_rooms + tokyo_rooms
 
 headers = {
@@ -105,6 +110,18 @@ def get_station(region_num: int, given_id: int):
 
     return stations, map_url
 
+def format_storage_summary(storage: dict) -> str:
+    lines = []
+    for danchi_id, info in sorted(storage.items(), key=lambda x: int(x[0])):
+        room_count = info.get("roomCount", "0")
+        link = info.get("link", "")
+        station_link = info.get(" map: ", "")
+        lines.append(
+            f'building: {danchi_id} ({link}) station: ({station_link}) room# {room_count}\n'
+        )
+    return "\n".join(lines)
+
+
 def get_response(target_num: int, target_list: list):
     updates = []  # only new/changed info
     storage = load_storage()
@@ -136,7 +153,6 @@ def get_response(target_num: int, target_list: list):
             if not data:
                 print(f"{index}/{total_count} Danchi {danchi_id} - No vacancies.")
                 continue
-
             selected_data = data[0]
             renovated = "NO_RENOVATED"
             if "design" in selected_data:
@@ -196,14 +212,25 @@ def main():
     updates_kanagawa = get_response(40, kanagawa_rooms)
     updates_tokyo = get_response(20, tokyo_rooms)
     updates = updates_kanagawa + updates_tokyo
+
     if updates:
+        storage = load_storage()
+        summary = format_storage_summary(storage)
+
+        email_body = (
+            "=== New Updates ===\n"
+            + "\n".join(updates)
+            + "\n\n=== Current Vacancy Summary ===\n"
+            + summary
+        )
+        print(email_body)
         send_email(
             subject="Automated: UR house updates",
-            body="\n".join(updates),
+            body=email_body,
             recipients=TARGET_EMAILS
         )
     else:
         print("No updates. No email sent.")
-
+        
 if __name__ == "__main__":
     main()
