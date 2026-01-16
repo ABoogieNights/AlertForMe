@@ -38,6 +38,7 @@ headers = {
 }
 
 STORAGE_FILE = "storage.json"
+CURRENT_VACANCIES = []
 
 # Load previous data
 def load_storage(storage_file=STORAGE_FILE):
@@ -107,7 +108,6 @@ def get_station(region_num: int, given_id: int):
         map_url = "https://www.google.com/maps/search/"
 
 
-
     return stations, map_url
 
 def format_storage_summary(storage: dict) -> str:
@@ -123,6 +123,7 @@ def format_storage_summary(storage: dict) -> str:
 
 
 def get_response(target_num: int, target_list: list):
+    global CURRENT_VACANCIES;
     updates = []  # only new/changed info
     storage = load_storage()
     total_count = len(target_list)
@@ -185,6 +186,7 @@ def get_response(target_num: int, target_list: list):
 
     # Save updated storage
     save_storage(storage)
+    CURRENT_VACANCIES = storage;
     return updates
 
 def send_email(subject: str, body: str, recipients: list):
@@ -212,7 +214,11 @@ def main():
     updates_kanagawa = get_response(40, kanagawa_rooms)
     updates_tokyo = get_response(20, tokyo_rooms)
     updates = updates_kanagawa + updates_tokyo
+<<<<<<< HEAD
 
+=======
+    print(CURRENT_VACANCIES)
+>>>>>>> refs/remotes/origin/checkURHouse
     if updates:
         storage = load_storage()
         summary = format_storage_summary(storage)
@@ -226,7 +232,11 @@ def main():
         print(email_body)
         send_email(
             subject="Automated: UR house updates",
+<<<<<<< HEAD
             body=email_body,
+=======
+            body="\n".join(updates).join(CURRENT_VACANCIES),
+>>>>>>> refs/remotes/origin/checkURHouse
             recipients=TARGET_EMAILS
         )
     else:
